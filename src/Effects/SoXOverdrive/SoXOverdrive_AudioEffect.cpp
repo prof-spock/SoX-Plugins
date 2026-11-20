@@ -311,11 +311,17 @@ SoXOverdrive_AudioEffect::_setValueInternal
 
 /*--------------------*/
 
-void SoXOverdrive_AudioEffect::setDefaultValues () {
+void
+SoXOverdrive_AudioEffect::setDefaultValues (IN Boolean lockIsUsed)
+{
     Logging_trace(">>");
 
-    setValue(parameterName_gain, "20");
-    setValue(parameterName_colour, "20");
+    Dictionary dictionary;
+    
+    dictionary.set(parameterName_gain, "20");
+    dictionary.set(parameterName_colour, "20");
+
+    setValues(dictionary, lockIsUsed);
     recalculate();
 
     Logging_trace1("<<: %1", toString());

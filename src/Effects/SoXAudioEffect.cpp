@@ -25,20 +25,27 @@ using STR = BaseModules::StringUtil;
 
 static const String _undefinedString = "???";
 
+/** the data point rate used for initialization */
+static const Real _undefinedDataPointRate = 100.0;
+
+/** time position used for initialization */
+static const Real _undefinedTimePosition = -999999.99;
+
 /*--------------------*/
 /* setup              */
 /*--------------------*/
 
 SoXAudioEffect::SoXAudioEffect ()
      : _valueChangeObserver{nullptr},
-       _dataPointRate{100.0},
+       _dataPointRate{_undefinedDataPointRate},
        _channelCount{0},
        _effectParameterMap{},
-       _currentTimePosition{-99999.99},
-       _deltaTime{-99999.99},
-       _expectedNextTimePosition{-99999.99},
+       _currentTimePosition{_undefinedTimePosition},
+       _deltaTime{_undefinedTimePosition},
+       _expectedNextTimePosition{_undefinedTimePosition},
        _timePositionHasMoved{true},
        _parametersAreValid{false},
+       _mutex{},
        _effectDescriptor{}
 {
     Logging_trace(">>");
@@ -183,7 +190,8 @@ void SoXAudioEffect::setValue (IN String& parameterName,
 
 /*--------------------*/
 
-void SoXAudioEffect::setValues (IN Dictionary& dictionary)
+void SoXAudioEffect::setValues (IN Dictionary& dictionary,
+                                IN Boolean lockIsUsed)
 {
     Logging_trace1(">>: %1", dictionary.toString());
     
@@ -198,10 +206,12 @@ void SoXAudioEffect::setValues (IN Dictionary& dictionary)
                    .isAllowedValue(parameterName, value)) {
             /* do not store a bad value */
         } else {
-            _effectParameterMap.setValue(parameterName, value);
             changedValueDictionary.set(parameterName, value);
+            _mutex.conditional_lock(lockIsUsed);
+            _effectParameterMap.setValue(parameterName, value);
             SoXValueChangeKind localValueChangeKind =
                 _setValueInternal(parameterName, value);
+            _mutex.conditional_unlock(lockIsUsed);
             valueChangeKind =
                 std::max(localValueChangeKind, valueChangeKind);
         }
@@ -262,6 +272,7 @@ void SoXAudioEffect::processBlock (IN Real timePosition,
 {
     Logging_trace1(">>: timePosition = %1", TOSTRING(timePosition));
 
+    const Real maximumAcceptableTimeDifference = 1E-3;
     const Natural newChannelCount = buffer.size();
     const Boolean channelCountHasChanged =
         _channelCount != newChannelCount;
@@ -272,7 +283,8 @@ void SoXAudioEffect::processBlock (IN Real timePosition,
     /* check whether timing has changed significantly */
     const Real absoluteDifference =
         Real::abs(_currentTimePosition - _expectedNextTimePosition);
-    _timePositionHasMoved = (absoluteDifference > 1E-3);
+    _timePositionHasMoved =
+        (absoluteDifference > maximumAcceptableTimeDifference);
 
     if (_timePositionHasMoved && isTimeVariant()
         || channelCountHasChanged) {
@@ -288,29 +300,35 @@ void SoXAudioEffect::processBlock (IN Real timePosition,
     }
 
     if (_parametersAreValid) {
-        String internalState, st;
         Real effectiveTime = timePosition;
-
         const Natural dataPointCount = buffer[0].size();
         AudioDataPointList inputDataPointList{_channelCount};
         AudioDataPointList outputDataPointList{_channelCount};
 
         /* go through all frames */
         for (Natural i = 0;  i < dataPointCount;  i++) {
+            String st;
             buffer.getFrame(inputDataPointList, i);
 
             if (Logging_isActive) {
                 st = STR::expand("time = %1ms, inputDataPoints = %2",
                                  TOSTRING(effectiveTime * 1000.0),
                                  inputDataPointList.toString(false));
-                internalState = _internalState();
+                String internalState = _internalState();
 
                 if (internalState > "") {
                     st += ", " + internalState;
                 }
             }
 
-            _applyForFrame(inputDataPointList, outputDataPointList);
+            if (!_mutex.try_lock()) {
+                /* when the parameters are changed set the output to
+                   zero */
+                outputDataPointList.setToZero();
+            } else {
+                _applyForFrame(inputDataPointList, outputDataPointList);
+                _mutex.unlock();
+            }
 
             Logging_trace2("--: %1, outputDataPoints = %2",
                            st, outputDataPointList.toString(false));

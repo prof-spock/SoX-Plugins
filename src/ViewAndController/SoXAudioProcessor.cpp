@@ -12,6 +12,8 @@
 /* IMPORTS */
 /*=========*/
 
+#include <mutex>
+
 #include "GenericSet.h"
 #include "Logging.h"
 #include "MyArray.h"
@@ -161,11 +163,12 @@ static void _AudioProcessorParameter_updateRanges
                 (IN _AudioProcessorParameterArray& audioParameterList,
                  IN SoXEffectParameterMap& parameterMap)
 {
+    const int maximumStringLength = 1000;
     Logging_trace(">>");
 
     for (_AudioProcessorParameter* parameterObject : audioParameterList) {
         String parameterName =
-            parameterObject->getName(1000).toStdString();
+            parameterObject->getName(maximumStringLength).toStdString();
         _AudioProcessorParameter_updateRange(*parameterObject,
                                              parameterName,
                                              parameterMap);
@@ -1024,20 +1027,20 @@ void SoXAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     
     const Natural channelCount = getTotalNumInputChannels();
     const Natural outputChannelCount = getTotalNumOutputChannels();
-    const Natural dataPointCount{buffer.getNumSamples()};
+    const Natural frameCount{buffer.getNumSamples()};
     
     /* in case we have more outputs than inputs, this code clears any
        output channels that didn't contain input data */
     for (Natural i = channelCount;  i < outputChannelCount;  i++) {
-        buffer.clear(int(i), 0, int(dataPointCount));
+        buffer.clear(int(i), 0, int(frameCount));
     }
 
     AudioDataPointListVector audioDataPointBuffer{};
 
     for (Natural channel = 0;  channel < channelCount;  channel++) {
         const float* inputPtr = buffer.getReadPointer(int(channel));
-        AudioDataPointList dataPointList{dataPointCount};
-        Array_convert(dataPointList.asArray(), inputPtr, dataPointCount);
+        AudioDataPointList dataPointList{frameCount};
+        Array_convert(dataPointList.asArray(), inputPtr, frameCount);
         audioDataPointBuffer.append(dataPointList);
     }
 
@@ -1047,6 +1050,6 @@ void SoXAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     for (Natural channel = 0;  channel < channelCount;  channel++) {
         float* outputPtr = buffer.getWritePointer(int(channel));
         AudioDataPointList& dataPointList = audioDataPointBuffer[channel];
-        Array_convert(outputPtr, dataPointList.asArray(), dataPointCount);
+        Array_convert(outputPtr, dataPointList.asArray(), frameCount);
     }
 }

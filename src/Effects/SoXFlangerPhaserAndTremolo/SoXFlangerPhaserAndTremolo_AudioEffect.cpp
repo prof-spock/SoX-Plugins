@@ -820,7 +820,7 @@ _setValueInternal (IN String& parameterName,
         if (value != _EffectKind_unknown && value != previousKind) {
             _updateEffectForKind(value);
             effectDescriptor.kind = value;
-            setDefaultValues();
+            setDefaultValues(false);
             result = SoXValueChangeKind::globalChange;
         }
     } else if (!_effectParameterMap.isActive(parameterName)) {
@@ -864,7 +864,9 @@ _setValueInternal (IN String& parameterName,
 
 /*--------------------*/
 
-void SoXFlangerPhaserAndTremolo_AudioEffect::setDefaultValues ()
+void
+SoXFlangerPhaserAndTremolo_AudioEffect::setDefaultValues
+                                            (IN Boolean lockIsUsed)
 {
     Logging_trace(">>");
 
@@ -897,7 +899,7 @@ void SoXFlangerPhaserAndTremolo_AudioEffect::setDefaultValues ()
     }
 
     dictionary.set(parameterName_timeOffset, "0");
-    setValues(dictionary);
+    setValues(dictionary, lockIsUsed);
     recalculate();
 
     Logging_trace1("<<: %1", toString());
@@ -976,9 +978,9 @@ _updateEffectForKind (IN String& effectKind)
                              0.0, 0.99, 0.001);
     parameterMap.setKindReal(parameterName_regenerationInPct,
                              -95.0, 95.0, 0.001);
+    const Real timeOffsetResolution = Real::two.power(-16.0);
     parameterMap.setKindReal(parameterName_timeOffset,
-                             -8192.0, +8192.0,
-                             Real::two.power(-16.0));
+                             -8192.0, +8192.0, timeOffsetResolution);
     parameterMap.setKindEnum(parameterName_waveFormKind,
                              waveFormKindValueList);
     parameterMap.setKindReal(parameterName_width, 0.0, 100.0, 0.001);

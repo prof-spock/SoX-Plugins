@@ -110,13 +110,15 @@ using STR = BaseModules::StringUtil;
         if (isExecutable) {
             ssize_t effectiveLength;
             constexpr size_t length = 1000;
-            char executablePath[length];
+            char executablePath[length + 1];
             effectiveLength = readlink("/proc/self/exe", executablePath,
                                        length);
-            result = std::string(executablePath);
+            executablePath[length] = '\0';
 
             if (effectiveLength < 0 || effectiveLength == length) {
                 Logging_traceError("--: readlink failed");
+            } else {
+                result = std::string(executablePath);
             }
         } else {
             Dl_info libraryData;
@@ -126,6 +128,7 @@ using STR = BaseModules::StringUtil;
             result = isOkay ? TOSTRING(libraryData.dli_fname) : "";
         }
 
+        result = OperatingSystem::dirname(result);
         return result;
     }
 

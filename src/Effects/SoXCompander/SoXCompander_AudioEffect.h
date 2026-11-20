@@ -53,7 +53,8 @@ namespace SoXPlugins::Effects::SoXCompander {
         /* parameter change   */
         /*--------------------*/
 
-        void setDefaultValues () override;
+        void setDefaultValues (IN Boolean lockIsUsed = true)
+            override;
 
         /*--------------------*/
         /* event handling     */

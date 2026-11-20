@@ -738,9 +738,10 @@ SoXChorusAndEcho_AudioEffect::SoXChorusAndEcho_AudioEffect ()
                                     0.0, 5.0, 0.001);
     _effectParameterMap.setKindInt(parameterName_interpolationOrder,
                                    0, _maximumInterpolationOrder, 1);
+    const Real timeOffsetResolution = Real::two.power(-16.0);
     _effectParameterMap.setKindReal(parameterName_timeOffset,
                                     -8192.0, +8192.0,
-                                    Real::two.power(-16.0));
+                                    timeOffsetResolution);
 
     /* page count and page selection */
     st = pagedParameterName(parameterName_stageCount,
@@ -956,7 +957,8 @@ SoXValueChangeKind SoXChorusAndEcho_AudioEffect
 
 /*--------------------*/
 
-void SoXChorusAndEcho_AudioEffect::setDefaultValues ()
+void
+SoXChorusAndEcho_AudioEffect::setDefaultValues (IN Boolean lockIsUsed)
 {
     Logging_trace(">>");
 
@@ -999,7 +1001,7 @@ void SoXChorusAndEcho_AudioEffect::setDefaultValues ()
     st = pagedParameterName(parameterName_stageIndex,
                             SoXEffectParameterMap::selectorPage);
     dictionary.set(st, "1");
-    setValues(dictionary);
+    setValues(dictionary, lockIsUsed);
 
     _EffectDescriptor_CECH& effectDescriptor =
         TOREFERENCE<_EffectDescriptor_CECH>(_effectDescriptor);

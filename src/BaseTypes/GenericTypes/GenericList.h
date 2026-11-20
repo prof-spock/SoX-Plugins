@@ -17,6 +17,7 @@
 /*=========*/
 
 #include <iterator>
+#include <numeric>
 #include <vector>
 
 #include "Boolean.h"
@@ -32,7 +33,6 @@ using BaseModules::Configuration;
 using BaseTypes::GenericTypes::ElementToStringProc;
 using BaseTypes::GenericTypes::StringProc;
 using BaseTypes::Primitives::Boolean;
-using BaseTypes::Primitives::Natural;
 using BaseTypes::Primitives::Integer;
 
 /*====================*/
@@ -444,6 +444,28 @@ namespace BaseTypes::GenericTypes {
         }
 
         /*--------------------*/
+        /* iteration          */
+        /*--------------------*/
+
+        /**
+         * Accumulates data using binary function <C>op</C> across the
+         * elements of current list with <C>startValue</C> and returns
+         * accumulated result.
+         *
+         * @param[in]  startValue  start value
+         * @param[in]  op          binary operation combining intermediate
+         *                         value with transformed list element
+         * @return  accumulated result
+         */
+        template <typename ResultType, typename BinaryOp>
+        ResultType accumulate (IN ResultType startValue,
+                               IN BinaryOp op) const
+        {
+                return std::accumulate(this->cbegin(),
+                                       this->cend(), startValue, op);
+        }       
+        
+        /*--------------------*/
 
         /**
          * A <C>Comparator</C> type compares two objects and returns
@@ -572,6 +594,8 @@ namespace BaseTypes::GenericTypes {
             return result;
         }
 
+        /*--------------------*/
+        /* complex functions  */
         /*--------------------*/
 
         /**

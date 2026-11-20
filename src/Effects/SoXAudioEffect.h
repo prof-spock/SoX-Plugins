@@ -16,6 +16,7 @@
 /*=========*/
 
 #include "AudioDataPointListVector.h"
+#include "Mutex.h"
 #include "SoXEffectParameterMap.h"
 #include "SoXValueChangeObserver.h"
 
@@ -23,6 +24,7 @@
 
 using Audio::AudioDataPointList;
 using Audio::AudioDataPointListVector;
+using BaseTypes::Primitives::Mutex;
 using SoXPlugins::Helpers::SoXEffectParameterMap;
 using SoXPlugins::Helpers::SoXValueChangeKind;
 using SoXPlugins::Helpers::SoXValueChangeNotification;
@@ -135,8 +137,13 @@ namespace SoXPlugins::Effects {
 
         /**
          * Sets parameters to effect default values.
+         *
+         * @param[in] lockIsUsed  tells whether critical section lock
+         *                        must be used (when this is not an
+         *                        up-call)
          */
-        virtual void setDefaultValues () = 0;
+        virtual
+        void setDefaultValues (IN Boolean lockIsUsed = true) = 0;
 
         /*--------------------*/
 
@@ -170,8 +177,11 @@ namespace SoXPlugins::Effects {
          * @param[in] dictionary  dictionary from parameter names to
          *                        associated string values to be set
          *                        for the parameters
+         * @param[in] lockIsUsed  tells whether critical section lock
+         *                        must be used
          */
-        void setValues (IN Dictionary& dictionary);
+        void setValues (IN Dictionary& dictionary,
+                        IN Boolean lockIsUsed = true);
         
         /*----------------------*/
         /* data change listener */
@@ -341,6 +351,10 @@ namespace SoXPlugins::Effects {
             /** tells whether effect parameters have a significant
              * value */
             Boolean _parametersAreValid;
+
+            /** a mutex synchronizing parameter change and audio
+             * processing */
+            Mutex _mutex;
 
             /** the specific parameters for this effect (private
              * type) */

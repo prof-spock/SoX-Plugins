@@ -186,9 +186,14 @@ SoXGain_AudioEffect::_setValueInternal
 
 /*--------------------*/
 
-void SoXGain_AudioEffect::setDefaultValues () {
+void SoXGain_AudioEffect::setDefaultValues (IN Boolean lockIsUsed)
+{
     Logging_trace(">>");
-    setValue(parameterName_gain, "0");
+
+    Dictionary dictionary;
+    dictionary.set(parameterName_gain, "0");
+    setValues(dictionary, lockIsUsed);
+    
     Logging_trace1("<<: %1", toString());
 }
 

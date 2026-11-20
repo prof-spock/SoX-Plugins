@@ -19,11 +19,11 @@
     %-- VERSION AND DATE --
     %----------------------
 
-    \newcommand{\releaseDate}{2026-09-30}
-    \newcommand{\releaseVersion}{0.97}
+    \newcommand{\releaseDate}{2026-11-10}
+    \newcommand{\releaseVersion}{0.98}
     \newcommand{\releasePlatforms}{
                 Platforms:&VST3 on Windows~x64,\\
-                                 &VST3 \& AU on MacOSX (x86\_64)\\
+                                 &VST3 \& AU on MacOSX (x86\_64, arm64)\\
                                  &VST3 on Linux (x86\_64)\\
     }
 
@@ -644,10 +644,13 @@ faithfully model the \SoX\ command-line processing.
 The plugin implementation is completely free, open-source,
 platform-neutral and based on the JUCE audio
 framework~\cite{reference:juce}.  Currently only plugin versions as
-VST3 under Windows 10, VST3 and AU under MacOSX (x86\_64) and VST3
-under Linux (x86\_64) are provided, but porting to other targets
+VST3 under Windows 10, VST3 and AU under MacOSX (x86\_64, arm64) and
+VST3 under Linux (x86\_64) are provided, but porting to other targets
 should be straightforward, since building is supported by a
 platform-neutral CMAKE build file (see chapter~\ref{section:build}).
+
+Note that because of the universal build on MacOS the minimum
+supported version is \textbf{MacOS Monterey 12.3}.
 
 %--------------------------
 \section{Available Effects}
@@ -1657,13 +1660,15 @@ Minimum prerequisites for building are:
     \item a clone of the GIT-project at \hyperlink{\gitPluginPath},
 
     \item an installation of the audio framework
-          JUCE~\cite{reference:juce} with version 5 or later,
+          JUCE~\cite{reference:juce} with version 8 or later plus any
+          required packages (e.g. for Linux see
+          appendix~\ref{chapter:linuxPackages}),
 
-    \item some C++ compiler suite for your platform (e.g. Visual Studio,
-          XCode, clang or gcc), and
+    \item some C++ compiler suite for your platform (e.g. Visual
+          Studio, XCode, clang or gcc), and
 
     \item an installation of the build automation platform
-          CMAKE~\cite{reference:cmake} with version 3.10 or later
+          CMAKE~\cite{reference:cmake} with version 3.20 or later.
 
 \end{itemize}
 
@@ -1933,8 +1938,6 @@ compile the source code by yourself, the MIT license applies.  If you
     \textit{Reaper Digital Audio Workstation.}\\
     \hyperlink{https://www.reaper.fm}
 
-
-    
   \bibitem[RBJFILT]{reference:filter-cookbook}
     R. Bristow-Johnson.\\
     \textit{Cookbook formulae for audio EQ biquad filter coefficients.}\\
@@ -1961,4 +1964,33 @@ compile the source code by yourself, the MIT license applies.  If you
     \hyperlink{https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist}
 
 \end{thebibliography}
+
+\appendix
+
+%===========================================
+\chapter{Required Packages for Linux Builds}
+\label{chapter:linuxPackages}
+%===========================================
+
+When building the program yourself in Linux some packages must be
+available.  Those are:
+\begin{itemize}
+  \item build-essential, doxygen, fluidsynth, graphviz, pkg-config
+        and texlive-latex-extra
+\end{itemize}
+
+and the libraries
+\begin{itemize}
+    \item ladspa-sdk, libasound2-dev, libcurl4-openssl-dev,
+          libegl-dev, libfontconfig1-dev, libfreetype-dev,
+          libglu1-mesa-dev, libjack-jackd2-dev, libwebkit2gtk-4.1-dev,
+          libx11-dev, libxcomposite-dev, libxcursor-dev, libxext-dev,
+          libxinerama-dev, libxrandr-dev, libxrender-dev and
+          mesa-common-dev
+\end{itemize}
+
+Also have a look at\hfill\break
+\hyperlink{https://github.com/juce-framework/JUCE/blob/master/docs/Linux\%20Dependencies.md}\break
+for a current list of package dependencies by the JUCE team.
+
 \end{document}

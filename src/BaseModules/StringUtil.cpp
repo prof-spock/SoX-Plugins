@@ -378,7 +378,9 @@ Boolean StringUtil::isReal (IN String& st)
     Boolean result;
     const Natural stringLength = st.length();
     const Boolean hasSign =
-        STR::contains(_signCharacterList, STR::firstCharacter(st));
+        (stringLength == 0
+         ? Boolean{false}
+         : STR::contains(_signCharacterList, STR::firstCharacter(st)));
 
     if (stringLength == 0) {
         result = false;
@@ -513,19 +515,22 @@ void StringUtil::replace (INOUT String& st,
                           IN String& replacement)
 {
     const Natural patternLength = pattern.length();
-    const Natural replacementLength = replacement.length();
-    Natural position = 0;
 
-    while (true) {
-        position = st.find(pattern, size_t(position));
+    if (patternLength > 0) {
+        const Natural replacementLength = replacement.length();
+        Natural position = 0;
 
-        if (position == _notFound) {
-            break;
+        while (true) {
+            position = st.find(pattern, size_t(position));
+
+            if (position == _notFound) {
+                break;
+            }
+
+            st.replace(size_t(position), size_t(patternLength),
+                       replacement);
+            position += replacementLength;
         }
-
-        st.replace(size_t(position), size_t(patternLength),
-                   replacement);
-        position += replacementLength;
     }
 }
 

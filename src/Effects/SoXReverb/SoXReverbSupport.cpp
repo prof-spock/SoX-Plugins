@@ -803,16 +803,22 @@ String _ReverbLine::toString () const {
 
 Real _ReverbLine::maximumDelayPathLength () const
 {
-    Real result = 0.0;
+    Real result;
 
-    for (_CombFilter* filter : _combFilterList) {
-        result = Real::maximum(result, filter->delayLineLength());
-    }
+    const auto afAccumulationFunction =
+        [] (IN Real value, IN _AllpassFilter* filter) {
+            return value + filter->delayLineLength();
+        };
 
-    for (_AllpassFilter* filter : _allpassFilterList) {
-        result += filter->delayLineLength();
-    }
-
+    const auto cfAccumulationFunction =
+        [] (IN Real value, IN _CombFilter* filter) {
+            return Real::maximum(value, filter->delayLineLength());
+        };
+    
+    result =
+        _combFilterList.accumulate(Real::zero, cfAccumulationFunction);
+    result =
+        _allpassFilterList.accumulate(result, afAccumulationFunction);
     return result;
 }
 
@@ -864,8 +870,7 @@ AudioDataPoint _ReverbLine::apply (IN AudioDataPoint inputDataPoint,
         };
 
     outputDataPoint =
-        std::accumulate(_combFilterList.begin(), _combFilterList.end(),
-                        Real::zero, applyCombFilterProc);
+        _combFilterList.accumulate(Real::zero, applyCombFilterProc);
 
     /* process allpass filters in series */
     const auto applyAllpassFilterProc =
@@ -874,9 +879,8 @@ AudioDataPoint _ReverbLine::apply (IN AudioDataPoint inputDataPoint,
         };
 
     outputDataPoint =
-        std::accumulate(_allpassFilterList.begin(),
-                        _allpassFilterList.end(),
-                        outputDataPoint, applyAllpassFilterProc);
+        _allpassFilterList.accumulate(outputDataPoint,
+                                      applyAllpassFilterProc);
 
     outputDataPoint *= gain;
     return outputDataPoint;
@@ -938,13 +942,14 @@ String _ReverbChannel::toString () const
 
 Real _ReverbChannel::maximumDelayPathLength () const
 {
-    Real result = 0.0;
-
-    for (_ReverbLinePtr reverbLine : _reverbLineList) {
-        result = Real::maximum(result,
-                                  reverbLine->maximumDelayPathLength());
-    }
-
+    const auto accumulationFunction = []
+        (IN Real value, IN _ReverbLinePtr reverbLine) {
+            return Real::maximum(value,
+                                 reverbLine->maximumDelayPathLength());
+        };
+    
+    const Real result =
+        _reverbLineList.accumulate(Real::zero, accumulationFunction);
     return result;
 }
 
@@ -953,9 +958,9 @@ Real _ReverbChannel::maximumDelayPathLength () const
 /*--------------------*/
 
 void _ReverbChannel::adjustDelayLineLengths (IN Real dataPointRate,
-                                              IN Real predelay,
-                                              IN Real roomScale,
-                                              IN Real stereoDepth)
+                                             IN Real predelay,
+                                             IN Real roomScale,
+                                             IN Real stereoDepth)
 {
     const Real delayLineLength = Real::round(predelay * dataPointRate);
     _inputDelayLine.setLength(delayLineLength);
@@ -1086,17 +1091,19 @@ Real _SoXReverb::tailLength () const
     const _ReverbEffectParameterData& effectParameterData =
         TOREFERENCE<_ReverbEffectParameterData>(_effectParameterData);
 
-    Real maximumPathLength = 0.0;
+    const _ReverbChannelList& reverbChannelList =
+        effectParameterData.reverbChannelList;
 
-    for (const _ReverbChannel* reverbChannel
-             : effectParameterData.reverbChannelList) {
-        maximumPathLength =
-            Real::maximum(maximumPathLength,
-                          reverbChannel->maximumDelayPathLength());
-    }
+    const auto accumulationFunction =
+        [] (IN Real value, IN _ReverbChannel* reverbChannel) {
+            return Real::maximum(value,
+                                 reverbChannel->maximumDelayPathLength());
+        };
 
+    const Real maximumPathLength =
+        reverbChannelList.accumulate(Real::zero, accumulationFunction);
     const Real result =
-        Real{maximumPathLength} / effectParameterData.dataPointRate;
+        maximumPathLength / effectParameterData.dataPointRate;
     
     Logging_trace1("<<: %1", TOSTRING(result));
     return result;

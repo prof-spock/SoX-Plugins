@@ -37,6 +37,14 @@ typedef C_StdIO::File* FilePointer;
 static const String _ErrMsg_alreadyClosedFile =
     "file must be open before close";
 
+/** error message for bad position in byte list when writing */
+static const String _ErrMsg_badListPosition =
+    "bad starting index in byte list";
+
+/** error message for bad count for byte list when writing */
+static const String _ErrMsg_badElementCount =
+    "bad element count for byte list";
+
 /** error message for closed file when reading */
 static const String _ErrMsg_fileClosedWhenReading =
     "file must be open for reading";
@@ -152,6 +160,8 @@ Natural File::write (IN ByteList& byteList,
                      IN Natural count)
 {
     Assertion_pre(isOpen(), _ErrMsg_fileClosedWhenWriting);
+    Assertion_pre(position <= byteList.length(), _ErrMsg_badListPosition);
+    Assertion_pre(count <= byteList.length() - position, _ErrMsg_badElementCount);
     FilePointer file = static_cast<FilePointer>(_descriptor);
     const char* characterArray =
         reinterpret_cast<const char*>(byteList.asArray());

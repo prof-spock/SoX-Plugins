@@ -333,7 +333,7 @@ SoXReverb_AudioEffect::_setValueInternal
 
 /*--------------------*/
 
-void SoXReverb_AudioEffect::setDefaultValues ()
+void SoXReverb_AudioEffect::setDefaultValues (IN Boolean lockIsUsed)
 {
     Logging_trace(">>");
 
@@ -346,7 +346,8 @@ void SoXReverb_AudioEffect::setDefaultValues ()
     dictionary.set(parameterName_stereoDepth,  "100");
     dictionary.set(parameterName_preDelay,     "0");
     dictionary.set(parameterName_wetGain,      "0");
-    setValues(dictionary);
+
+    setValues(dictionary, lockIsUsed);
     recalculate()
 
     Logging_trace1("<<: %1", toString());

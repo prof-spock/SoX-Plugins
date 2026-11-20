@@ -478,7 +478,7 @@ SoXValueChangeKind SoXCompander_AudioEffect
 
 /*--------------------*/
 
-void SoXCompander_AudioEffect::setDefaultValues ()
+void SoXCompander_AudioEffect::setDefaultValues (IN Boolean lockIsUsed)
 {
     Logging_trace(">>");
 
@@ -510,7 +510,7 @@ void SoXCompander_AudioEffect::setDefaultValues ()
     }
 
     dictionary.set("-1#" + parameterName_bandIndex, "1");
-    setValues(dictionary);
+    setValues(dictionary, lockIsUsed);
 
     _EffectDescriptor_CMPD& effectDescriptor =
         TOREFERENCE<_EffectDescriptor_CMPD>(_effectDescriptor);

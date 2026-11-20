@@ -57,7 +57,8 @@ namespace SoXPlugins::Effects::SoXFilter {
         /* parameter change   */
         /*--------------------*/
 
-        void setDefaultValues () override;
+        void setDefaultValues (IN Boolean lockIsUsed)
+            override;
 
         /*--------------------*/
         /* event handling     */

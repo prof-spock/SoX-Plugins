@@ -4,7 +4,8 @@
 # Dr. Thomas Tensi, 2022-09             #
 #########################################
 
-CMAKE_MINIMUM_REQUIRED(VERSION 3.20)
+CMAKE_MINIMUM_REQUIRED(VERSION 3.20...4.4)
+SET(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
 
 PROJECT(SoXPlugins
         VERSION 1.0

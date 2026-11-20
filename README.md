@@ -114,10 +114,6 @@ The following effects are available in this package:
     settings for the pole count, the filter frequency
     and the filter bandwith (in several units)
 
-  - *flanger*: a flanger effect with a single delay line modulated
-    either by sine or triangle signals where the delayed signal is
-    fed back into the delay line
-
   - *gain*: a volume changer by _exact_ decibels...
 
   - *highpass*: a biquad filter for highpass with settings for the

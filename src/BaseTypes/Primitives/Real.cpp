@@ -198,8 +198,6 @@ String Real::toString (IN Natural precision,
 {
     const Natural p = Natural::maximum(precision, fractionalDigitCount + 1);
     const Natural totalWidth = p + 2;  /* take care of sign and decimal point */
-    Natural integralDigitCount = p - fractionalDigitCount;
-    Natural fracDigitCount = fractionalDigitCount;
     String result;
 
     if (std::isnan(_value)) {
@@ -208,6 +206,7 @@ String Real::toString (IN Natural precision,
         result = (std::signbit(_value) ? "-inf" : "+inf");
         result = STR::paddedRight(result, totalWidth, " ");
     } else {
+        Natural integralDigitCount = p - fractionalDigitCount;
         String integralPartAsString;
         String fractionalPartAsString;
         String sign;
@@ -218,6 +217,7 @@ String Real::toString (IN Natural precision,
             integralPartAsString = "0";
             fractionalPartAsString = "";
         } else {
+            Natural fracDigitCount = fractionalDigitCount;
             Real v = abs(_value);
             sign = (_value < 0.0 ? "-" : "+");
 

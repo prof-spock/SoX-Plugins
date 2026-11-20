@@ -175,7 +175,7 @@ namespace BaseTypes::GenericTypes {
                       IN ListInterpolatorPointLocation pointLocation
                              = ListInterpolatorPointLocation::atCenter)
             {
-                _list               = (ListType*) &list;
+                _list               = const_cast<ListType*>(&list);
                 _elementCount       = elementCount;
                 _listLength         = listLength;
 

@@ -423,9 +423,11 @@ _updateSettingsForHpLpFilter (INOUT _EffectDescriptor_FLTR& descriptor,
                    descriptor.toString(), TOSTRING(alpha),
                    TOSTRING(cw0), TOSTRING(w0));
 
-    Real factorA, factorB, factorC;
+    Real factorA, factorB;
 
     if (descriptor.isSinglePole) {
+        Real factorC;
+
         if (descriptor.kind == _EffectKind_highpass) {
             factorA = -Real::one;
             factorB = 0.5;
@@ -1059,7 +1061,7 @@ SoXFilter_AudioEffect::_setValueInternal
     if (parameterName == parameterName_effectKind) {
         _updateEffectForKind(value);
         effectDescriptor.kind = _effectParameterMap.value(parameterName);
-        setDefaultValues();
+        setDefaultValues(false);
         result = SoXValueChangeKind::globalChange;
     } else if (!_effectParameterMap.isActive(parameterName)) {
         Logging_trace("--: parameter is inactive -> ignored");
@@ -1099,14 +1101,15 @@ SoXFilter_AudioEffect::_setValueInternal
 
 /*--------------------*/
 
-void SoXFilter_AudioEffect::setDefaultValues () {
+void
+SoXFilter_AudioEffect::setDefaultValues (IN Boolean lockIsUsed)
+{
     Logging_trace(">>");
 
     const String effectKind =
         _effectParameterMap.value(parameterName_effectKind);
+    _updateEffectForKind(effectKind);
     Dictionary dictionary;
-
-    dictionary.set(parameterName_effectKind, effectKind);
 
     dictionary.set(parameterName_bandwidth,     "1.0");
     dictionary.set(parameterName_bandwidthUnit, _bwUnitText_quality);
@@ -1119,9 +1122,11 @@ void SoXFilter_AudioEffect::setDefaultValues () {
     if (effectKind == _EffectKind_bass
         || effectKind == _EffectKind_treble) {
         dictionary.set(parameterName_frequency,
-                       (effectKind == _EffectKind_bass ? "100" : "3000"));
+                                 (effectKind == _EffectKind_bass
+                                  ? "100" : "3000"));
         dictionary.set(parameterName_bandwidth, "0.5");
-        dictionary.set(parameterName_bandwidthUnit, _bwUnitText_slope);
+        dictionary.set(parameterName_bandwidthUnit,
+                                 _bwUnitText_slope);
     } else if (effectKind == _EffectKind_biquad) {
         for (const String& parameterName : _biquadFilterParameterNameList) {
             dictionary.set(parameterName, "0.0");
@@ -1131,13 +1136,12 @@ void SoXFilter_AudioEffect::setDefaultValues () {
     } else if (effectKind == _EffectKind_highpass
                || effectKind == _EffectKind_lowpass) {
         dictionary.set(parameterName_bandwidth, "0.707107");
-        dictionary.set(parameterName_bandwidthUnit, _bwUnitText_quality);
+        dictionary.set(parameterName_bandwidthUnit,
+                                 _bwUnitText_quality);
     }
 
-    _updateEffectForKind(effectKind);
-    setValues(dictionary);
+    setValues(dictionary, lockIsUsed);
     recalculate();
-
     Logging_trace1("<<: %1", toString());
 }
 
@@ -1217,7 +1221,7 @@ void SoXFilter_AudioEffect::_updateEffectForKind (IN String& effectKind)
     StringList activeParameterNameList;
     activeParameterNameList.append(parameterName_effectKind);
 
-    for (String widgetCode : widgetCodeList) {
+    for (const String& widgetCode : widgetCodeList) {
         if (widgetCode == paramFlag_biquad) {
             activeParameterNameList.append(_biquadFilterParameterNameList);
         } else if (widgetCode == paramFlag_poleCount) {

@@ -219,7 +219,7 @@ namespace BaseTypes::Primitives {
          */
         Integer operator ++ ()
         {
-            return Integer{--_value};
+            return Integer{++_value};
         }
 
         /*--------------------*/

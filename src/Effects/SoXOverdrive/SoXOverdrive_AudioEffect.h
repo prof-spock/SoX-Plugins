@@ -58,7 +58,8 @@ namespace SoXPlugins::Effects::SoXOverdrive {
         /* parameter change   */
         /*--------------------*/
 
-        void setDefaultValues () override;
+        void setDefaultValues (IN Boolean lockIsUsed = true)
+            override;
 
         /*--------------------*/
         /* event handling     */
