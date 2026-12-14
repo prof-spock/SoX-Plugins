@@ -217,8 +217,11 @@ void SoXAudioEffect::setValues (IN Dictionary& dictionary,
         }
     }
 
-    _valueChangeObserver.notifyAboutValueChange(changedValueDictionary,
-                                                valueChangeKind);
+    if (lockIsUsed) {
+        /* only inform observers when this is a call from outside */
+        _valueChangeObserver.notifyAboutValueChange(changedValueDictionary,
+                                                    valueChangeKind);
+    }
 
     Logging_trace("<<");
 }

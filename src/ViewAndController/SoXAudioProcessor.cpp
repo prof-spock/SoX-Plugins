@@ -580,51 +580,57 @@ static void _readKeyValueMapString (INOUT SoXAudioProcessor* audioProcessor,
 
     /* throw away empty last line and title => first index is 1,
        last index is lineCount - 1 */
-    const Natural firstIndex = 1;
-    const Natural lastIndex  = lineList.size() - 2;
-    Natural previousPageNumber = Natural::maximumValue();
+    const Natural lineListSize = lineList.size();
 
-    for (Natural i = firstIndex; i <= lastIndex; i++) {
-        const String line = lineList[i];
-        const StringList partList = StringList::makeBySplit(line, "=");
+    if (lineListSize < 2) {
+        Logging_traceError("--: line list has too few lines");
+    } else {
+        const Natural firstIndex = 1;
+        const Natural lastIndex  = lineList.size() - 2;
+        Natural previousPageNumber = Natural::maximumValue();
 
-        if (partList.size() == 2) {
-            Natural pageNumber;
-            String labelName;
-            String parameterName = STR::strip(partList[0]);
-            String value = STR::strip(partList[1]);
-            SoXEffectParameterMap::splitParameterName(parameterName,
-                                                      labelName,
-                                                      pageNumber);
+        for (Natural i = firstIndex; i <= lastIndex; i++) {
+            const String line = lineList[i];
+            const StringList partList = StringList::makeBySplit(line, "=");
 
-            if (value.length() >= 2
-                && STR::firstCharacter(value) == STR::doubleQuoteCharacter
-                && STR::lastCharacter(value) == STR::doubleQuoteCharacter) {
-                value = value.substr(1, value.length() - 2);
-            }
+            if (partList.size() == 2) {
+                Natural pageNumber;
+                String labelName;
+                String parameterName = STR::strip(partList[0]);
+                String value = STR::strip(partList[1]);
+                SoXEffectParameterMap::splitParameterName(parameterName,
+                                                          labelName,
+                                                          pageNumber);
 
-            /* the recalculation is forced when the value is
-               outside a page or the last value of the sequence */
-            const Boolean isOnSamePage =
-                (previousPageNumber == pageNumber);
-            const Boolean recalculationIsForced =
-              (i == lastIndex || !isOnSamePage);
-
-            /* map to the canonical name */
-            String canonicalParameterName;
-            
-            if (parameterMap.isAcceptableName(parameterName,
-                                              canonicalParameterName)) {
-                parameterName = canonicalParameterName;
-
-                /* make sure that the value in parameter map does not
-                   match the new value */
-                if (!parameterMap.isAllowedValue(parameterName, value)) {
-                    value = parameterMap.value(parameterName);
+                if (value.length() >= 2
+                    && STR::firstCharacter(value) == STR::doubleQuoteCharacter
+                    && STR::lastCharacter(value) == STR::doubleQuoteCharacter) {
+                    value = value.substr(1, value.length() - 2);
                 }
 
-                parameterMap.invalidateValue(parameterName);
-                audioProcessor->setValue(parameterName, value);
+                /* the recalculation is forced when the value is
+                   outside a page or the last value of the sequence */
+                const Boolean isOnSamePage =
+                    (previousPageNumber == pageNumber);
+                const Boolean recalculationIsForced =
+                  (i == lastIndex || !isOnSamePage);
+
+                /* map to the canonical name */
+                String canonicalParameterName;
+
+                if (parameterMap.isAcceptableName(parameterName,
+                                                  canonicalParameterName)) {
+                    parameterName = canonicalParameterName;
+
+                    /* make sure that the value in parameter map does not
+                       match the new value */
+                    if (!parameterMap.isAllowedValue(parameterName, value)) {
+                        value = parameterMap.value(parameterName);
+                    }
+
+                    parameterMap.invalidateValue(parameterName);
+                    audioProcessor->setValue(parameterName, value);
+                }
             }
         }
     }
@@ -642,13 +648,14 @@ static void _readKeyValueMapString (INOUT SoXAudioProcessor* audioProcessor,
  */
 static Real _readTime (IN juce::AudioPlayHead* playHead)
 {
-    Real currentTime;
+    Real currentTime = 0.0;
 
-    if (playHead == nullptr) {
-        currentTime = 0.0;
-    } else {
-        currentTime =
-            Real{*(playHead->getPosition()->getTimeInSeconds())};
+    if (playHead != nullptr) {
+        auto position = playHead->getPosition();
+
+        if (position) {
+            currentTime = Real{*position->getTimeInSeconds()};
+        }
     }
 
     return currentTime;

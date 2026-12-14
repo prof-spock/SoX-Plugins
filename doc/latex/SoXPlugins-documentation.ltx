@@ -19,12 +19,12 @@
     %-- VERSION AND DATE --
     %----------------------
 
-    \newcommand{\releaseDate}{2026-11-10}
-    \newcommand{\releaseVersion}{0.98}
+    \newcommand{\releaseDate}{2026-12-14}
+    \newcommand{\releaseVersion}{0.98.2}
     \newcommand{\releasePlatforms}{
-                Platforms:&VST3 on Windows~x64,\\
-                                 &VST3 \& AU on MacOSX (x86\_64, arm64)\\
-                                 &VST3 on Linux (x86\_64)\\
+                Platforms:&LV2 \& VST3 on Windows~x64,\\
+                                 &AU, LV2 \& VST3 on MacOSX (x86\_64 \& arm64)\\
+                                 &LV2 \& VST3 on Linux (x86\_64)\\
     }
 
     %-----------------------
@@ -644,10 +644,11 @@ faithfully model the \SoX\ command-line processing.
 The plugin implementation is completely free, open-source,
 platform-neutral and based on the JUCE audio
 framework~\cite{reference:juce}.  Currently only plugin versions as
-VST3 under Windows 10, VST3 and AU under MacOSX (x86\_64, arm64) and
-VST3 under Linux (x86\_64) are provided, but porting to other targets
-should be straightforward, since building is supported by a
-platform-neutral CMAKE build file (see chapter~\ref{section:build}).
+LV2 and VST3 under Windows, as AU, LV2 and VST3 under MacOSX (x86\_64,
+arm64) and as LV2 and VST3 under Linux (x86\_64) are provided, but
+porting to other targets should be straightforward, since building is
+supported by a platform-neutral CMAKE build file (see
+chapter~\ref{section:build}).
 
 Note that because of the universal build on MacOS the minimum
 supported version is \textbf{MacOS Monterey 12.3}.
@@ -763,7 +764,7 @@ The installation is as follows:
      \item Expand the appropriate binary archive from the releases
            path in the SoXPlugins repository
            \cite{reference:soxPluginsRepository} into the directory
-           for VST or AU plugins of your DAW.
+           for AU, LV2 or VST plugins of your DAW.
 
      \item The distribution also contains this documentation pdf file in
            subdirectory \embeddedCode{doc} and test files in
@@ -1636,10 +1637,10 @@ Those changes have been done with the goal in mind to produce
 in section~\ref{section:regressionTest} this goal has been achieved.
 
 The complete source code of \SoXPlugins\ is open-source for easy
-review and adaptation.  Currently there is only a tool chain for VST3
-plugins under Windows 10, VST3 and AU plugins under MacOSX and VST3
-under Linux, but in principle the code is easily portable to other
-plugin formats or platforms.
+review and adaptation.  Currently there is only a tool chain for LV2
+and VST3 plugins under Windows, AU, LV2 and VST3 plugins under MacOSX
+and LV2 and VST3 under Linux, but in principle the code is easily
+portable to other plugin formats or platforms.
 
 %-----------------------------
 \section{Building the Plugins}
@@ -1797,12 +1798,14 @@ where XXX is the target name.
             the static libraries plus platform plugins for all effects\\\hline
             \subTarget SoXPlugins\_Effect&
             the static effect libraries for all the effects\\\hline
-            \subTarget SoXPlugins\_VST&
-            the VST3 libraries for all the effects\\\hline
             \subTarget SoXPlugins\_AU&
             the AU libraries for all the effects (only on MacOSX)\\\hline
             SupportLibraries&
             the static libraries supporting the effects\\\hline
+            \subTarget SoXPlugins\_LV2&
+            the LV2 libraries for all the effects\\\hline
+            \subTarget SoXPlugins\_VST3&
+            the VST3 libraries for all the effects\\\hline
             \subTarget CommonProjectLibrary&
             the static library with utility classes (like e.g. lists or
             logging)\\\hline
@@ -1824,11 +1827,13 @@ where XXX is the target name.
                         given effect\\\hline
                         \subTarget SoX<effectName>\_Effect&
                         the static library for the given effect\\\hline
-                        \subTarget SoX<effectName>\_VST&
-                        the VST3 library for the given effect\\\hline
                         \subTarget SoX<effectName>\_AU&
                         the AU library for the given effect (only for
                         MacOSX)\\\hline
+                        \subTarget SoX<effectName>\_LV2&
+                        the LV2 library for the given effect\\\hline
+                        \subTarget SoX<effectName>\_VST3&
+                        the VST3 library for the given effect\\\hline
                         \rowcolor{parameterTableOtherBackgroundColor}
                         \multicolumn{2}{|l|}{\bf od}\\\hline
         \end{tabular}
@@ -1876,7 +1881,7 @@ There are two license models for this project:
     \item The source code is provided with an \textbf{MIT license}
           \cite{reference:license_MIT}.
 
-    \item The VST and AU files given in the releases are provided with
+    \item The AU, LV2 and VST3 files given in the releases are provided with
           an \textbf{AGPL~v3 license} \cite{reference:license_AGPL}
           since they contain parts of the JUCE framework.
 
@@ -1953,9 +1958,9 @@ compile the source code by yourself, the MIT license applies.  If you
     \textit{SoX NG}.\\
     \hyperlink{https://codeberg.org/sox\_ng/sox\_ng}
 
-  \bibitem[SoXVST]{reference:soxPluginsRepository}
+  \bibitem[SoXPlugins]{reference:soxPluginsRepository}
     Dr. Thomas Tensi.\\
-    \textit{SoX VST Plugins.}\\
+    \textit{SoX Plugins.}\\
     \hyperlink{\gitPluginPath}
 
   \bibitem[VCCLib]{reference:visualCLibrary}
