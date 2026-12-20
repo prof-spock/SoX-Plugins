@@ -114,16 +114,16 @@ SET(standardIncludeDirectoryList
     ${srcGenericTypesDirectory}
     ${srcPrimitivesDirectory}
     ${srcEffectsDirectory}
-    ${srcHelpersDirectory}
     ${srcStdCFacadeDirectory}
+    ${srcHelpersDirectory}
+)
+
+SET(pluginRelatedIncludeDirectoryList
+    ${srcJuceFacadeDirectory}
     ${srcViewAndControllerDirectory}
 )
 
-SET(additionalIncludeDirectoryList
-    ${srcJuceFacadeDirectory}
-)
-
-GLOBP_appendJuceIncludeDirectories(additionalIncludeDirectoryList
+GLOBP_appendJuceIncludeDirectories(pluginRelatedIncludeDirectoryList
                                    "${JUCE_DIR}")
 
 # --- add include directories and libraries for Unix ---
@@ -134,7 +134,7 @@ IF(LINUX)
     SET(unixIncludeDirectoryList /usr/include/freetype2)
     SET(unixLibraryList ${linuxPackages_LINK_LIBRARIES})
 
-    LIST(APPEND additionalIncludeDirectoryList
+    LIST(APPEND pluginRelatedIncludeDirectoryList
          ${unixIncludeDirectoryList}
     )
 ENDIF(LINUX)
@@ -309,7 +309,8 @@ FUNCTION(makeSoXViewAndControllerTarget)
     CMPCONF_addCompilerFlags(${targetName} TRUE)
 
     TARGET_INCLUDE_DIRECTORIES(${targetName} PUBLIC
-                               ${additionalIncludeDirectoryList})
+                               ${standardIncludeDirectoryList}
+                               ${pluginRelatedIncludeDirectoryList})
 
     SET_TARGET_PROPERTIES(${targetName} PROPERTIES
                           POSITION_INDEPENDENT_CODE TRUE
@@ -362,7 +363,6 @@ ENDMACRO(pluginMetadataForEffect)
 # TARGETS #
 ###########
 
-INCLUDE_DIRECTORIES(${standardIncludeDirectoryList})
 SET(CMAKE_OSX_ARCHITECTURES ${architecturesForMacOS})
 
 # ==================================
@@ -377,20 +377,22 @@ SET(sourceFileList
     ${srcHelpersFileList}
 )
 
-GLOB_makeTarget_commonProjectLibrary("${sourceFileList}")
+GLOB_makeTarget_commonProjectLibrary("${sourceFileList}"
+                                     "${standardIncludeDirectoryList}")
 
 # --- juce library with classes from JUCE ---
 CMAKE_PATH(SET jucePrefix NORMALIZE
            ${srcJuceFacadeDirectory}/include_juce)
 
-GLOBP_makeTarget_juceFramework(${jucePrefix})
+GLOBP_makeTarget_juceFramework(${jucePrefix}
+                               "${pluginRelatedIncludeDirectoryList}")
 
 # --- view and controller library ---
 makeSoXViewAndControllerTarget()
 
-ADD_CUSTOM_TARGET(SupportLibraries ALL)
-ADD_DEPENDENCIES(SupportLibraries
-                 JuceFramework CommonProjectLibrary SoXViewAndController)
+ADD_LIBRARY(SupportLibraries INTERFACE)
+TARGET_LINK_LIBRARIES(SupportLibraries INTERFACE
+                      CommonProjectLibrary JuceFramework SoXViewAndController)
 
 # ================================================
 # === support tools e.g. for generating module ===
@@ -448,6 +450,8 @@ FOREACH(shortPluginName ${shortPluginNameList})
                                    "EMULATE_SOX_STRICTLY")
     ENDIF()
 
+    TARGET_LINK_LIBRARIES(${targetName} PUBLIC CommonProjectLibrary)
+
     UTIL_Target_setFolder(${targetName} ${pluginName})
     ADD_DEPENDENCIES(SoXPlugins_Effect ${targetName})
 ENDFOREACH(shortPluginName)
@@ -478,14 +482,14 @@ TARGET_INCLUDE_DIRECTORIES(${targetName} PUBLIC
                            ${srcEffectsDirectory}/SoXReverb)
 
 TARGET_LINK_LIBRARIES(${targetName}
+                      CommonProjectLibrary
                       SoXChorusAndEcho_Effect
                       SoXCompander_Effect
                       SoXFilter_Effect
                       SoXFlangerPhaserAndTremolo_Effect
                       SoXGain_Effect
                       SoXOverdrive_Effect
-                      SoXReverb_Effect
-                      CommonProjectLibrary)
+                      SoXReverb_Effect)
 
 # -----------------------------------------------------------------
 # --- build a dynamic library for each effect with Juce GUI and ---
@@ -499,9 +503,14 @@ FOREACH(shortPluginName ${shortPluginNameList})
 
     SET(libraryName ${pluginName})
     SET(parentTargetList "${pluginName}")
+    SET(includeDirectoryList
+        ${standardIncludeDirectoryList}
+        ${pluginRelatedIncludeDirectoryList})
     SET(libraryList
         "${pluginName}_Effect"
-        SoXViewAndController CommonProjectLibrary JuceFramework
+        SoXViewAndController
+        JuceFramework
+        CommonProjectLibrary
     )
     SET(definitionList
         JucePlugin_Version=${pluginVersion}
@@ -528,7 +537,7 @@ FOREACH(shortPluginName ${shortPluginNameList})
                             ${pluginName}
                             "${pluginFormatList}"
                             "${definitionList}"
-                            "${additionalIncludeDirectoryList}"
+                            "${includeDirectoryList}"
                             "${libraryList}"
                             "formatDataList"
     )

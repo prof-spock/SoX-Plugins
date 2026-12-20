@@ -152,15 +152,19 @@ ENDFUNCTION(GLOB_adaptLibraryFileLinkage)
 #--------------------
 
 FUNCTION(GLOB_makeTarget_commonProjectLibrary
-         sourceFileList)
+         sourceFileList
+         includeDirectoryList)
     # makes target for a library consisting of common sources for all
-    # plugins from <sourceFileList>
+    # plugins from <sourceFileList> with includes in
+    # <includeDirectoryList>
 
     SET(targetName CommonProjectLibrary)
 
     ADD_LIBRARY(${targetName} STATIC EXCLUDE_FROM_ALL
                 ${sourceFileList})
 
+    TARGET_INCLUDE_DIRECTORIES(${targetName} PUBLIC
+                               ${includeDirectoryList})
     CMPCONF_addCompilerFlags(${targetName} TRUE)
 
     SET_TARGET_PROPERTIES(${targetName} PROPERTIES

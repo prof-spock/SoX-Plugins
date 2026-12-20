@@ -107,8 +107,8 @@ FUNCTION(GLOBP_FMT_XXX__makePluginTarget
     # wrapper classes for <pluginFormat> combined with the static
     # library for given effect named <pluginName>; <sourceFileList>
     # tells the list of sources needed, <includeDirectoryList> the
-    # list of additional include directories and <libraryList> the
-    # list of statically linked libraries
+    # list of include directories and <libraryList> the list of
+    # statically linked libraries
 
     GLOBP__setFormatFlagVariables(${pluginFormat})
 
@@ -261,11 +261,10 @@ FUNCTION(GLOBP_FMT_AU__makePluginTarget
     # makes a target for an AU plugin named <targetName> with the AU
     # wrapper classes combined with the static library for given
     # effect named <pluginName>; <sourceFileList> tells the list of
-    # sources needed, <includeDirectoryList> the list of additional
-    # include directories and <libraryList> the list of statically
-    # linked libraries; <formatDataList> gives AU plugin name, AU long
-    # plugin name and AU main type and AU sub type codes for the
-    # plugin
+    # sources needed, <includeDirectoryList> the list of include
+    # directories and <libraryList> the list of statically linked
+    # libraries; <formatDataList> gives AU plugin name, AU long plugin
+    # name and AU main type and AU sub type codes for the plugin
 
     IF(MACOS)
         SET(plistFileName ${pluginName}_AppleInfo.plist)
@@ -353,16 +352,16 @@ FUNCTION(GLOBP_FMT_LV2__makePluginTarget
     # makes a target for a LV2 plugin named <targetName> with the LV2
     # wrapper classes combined with the static library for given
     # effect named <pluginName>; <sourceFileList> tells the list of
-    # sources needed, <includeDirectoryList> the list of additional
-    # include directories and <libraryList> the list of statically
-    # linked libraries; <formatDataList> gives LV2 URI and the LV2
-    # plugin class; <supportToolsTargetNamePrefix> gives the target
-    # name prefix for the support tools
+    # sources needed, <includeDirectoryList> the list of include
+    # directories and <libraryList> the list of statically linked
+    # libraries; <formatDataList> gives LV2 URI and the LV2 plugin
+    # class; <supportToolsTargetNamePrefix> gives the target name
+    # prefix for the support tools
 
     GLOBP_FMT_XXX__makePluginTarget(
         ${targetName} ${pluginName} "LV2"
         "${sourceFileList}"
-        "${additionalIncludeDirectoryList}"
+        "${includeDirectoryList}"
         "${libraryList}"
         "${formatDataList}"
         ${supportToolsTargetNamePrefix}
@@ -450,20 +449,20 @@ FUNCTION(GLOBP_FMT_VST3__makePluginTarget
          formatDataList
          supportToolsTargetNamePrefix
 )
-    # makes a target for a VST3 plugin named <targetName> with the VST3
-    # wrapper classes combined with the static library for given
+    # makes a target for a VST3 plugin named <targetName> with the
+    # VST3 wrapper classes combined with the static library for given
     # effect named <pluginName>; <sourceFileList> tells the list of
-    # sources needed, <includeDirectoryList> the list of additional
-    # include directories and <libraryList> the list of statically
-    # linked libraries; <formatDataList> gives VST category, the VST
-    # number of MIDI inputs and output for the plugin;
+    # sources needed, <includeDirectoryList> the list of include
+    # directories and <libraryList> the list of statically linked
+    # libraries; <formatDataList> gives VST category, the VST number
+    # of MIDI inputs and output for the plugin;
     # <supportToolsTargetNamePrefix> gives the target name prefix for
     # the support tools
 
     GLOBP_FMT_XXX__makePluginTarget(
         ${targetName} ${pluginName} "VST3"
         "${sourceFileList}"
-        "${additionalIncludeDirectoryList}"
+        "${includeDirectoryList}"
         "${libraryList}"
         "${formatDataList}"
         ${supportToolsTargetNamePrefix}
@@ -516,6 +515,9 @@ FUNCTION(GLOBP_FMT_VST3__makeSupportToolsTarget
                                ${includeDirectoryList})
     TARGET_LINK_LIBRARIES(${targetName} ${commonLibraryTargetName})
 
+    # no checking for the support tools
+    CMPCONF_addCompilerFlags(${targetName} FALSE)
+
     # revert to C++17 because VST3-SDK cannot handle C++2X
     SET_PROPERTY(TARGET ${targetName} PROPERTY CXX_STANDARD 17)
 
@@ -565,6 +567,12 @@ MACRO(GLOBP__setFormatFlagVariables pluginFormat)
     UTIL_Bool_setWhenStringEqual(isAUFormat  "${pluginFormat}" "AU")
     UTIL_Bool_setWhenStringEqual(isLV2Format "${pluginFormat}" "LV2")
     UTIL_Bool_setWhenStringEqual(isVST3Format "${pluginFormat}" "VST3")
+
+    IF(isAUFormat OR isLV2Format OR isVST3Format)
+        SET(isValidFormat 1)
+    ELSE()
+        SET(isValidFormat 0)
+    ENDIF()
 ENDMACRO(GLOBP__setFormatFlagVariables)
 
 # ##########################
@@ -639,9 +647,11 @@ ENDMACRO(GLOBP_collectPluginFormatData)
 #--------------------
 
 FUNCTION(GLOBP_makeTarget_juceFramework
-         jucePrefix)
+         jucePrefix
+         includeDirectoryList)
     # makes a JUCE static library target named <JuceFramework> with
-    # classes from the JUCE modules directory
+    # classes from the JUCE modules directory and the facades in
+    # <includeDirectoryList>
 
     # --- the file name list of facade files for JUCE; those files ---
     # --- reference real implementations in JUCE; note that on     ---
@@ -705,7 +715,7 @@ FUNCTION(GLOBP_makeTarget_juceFramework
                 ${srcJuceFacadeFileList})
 
     TARGET_INCLUDE_DIRECTORIES(${targetName} PUBLIC
-                               ${additionalIncludeDirectoryList})
+                               ${includeDirectoryList})
 
     # do not check the JUCE library functions at all
     CMPCONF_addCompilerFlags(${targetName} FALSE)
@@ -724,7 +734,7 @@ MACRO(GLOBP_makeTarget_plugin
       pluginName
       pluginFormatList
       additionalDefinitionList
-      additionalIncludeDirectoryList
+      includeDirectoryList
       additionalLibraryList
       formatDataVariablePrefix
 )
@@ -732,14 +742,13 @@ MACRO(GLOBP_makeTarget_plugin
     # <shortPluginName> for all plugin formats in <pluginFormatList>
     # using <pluginName> as the name of the resulting library;
     # <additionalDefinitionList> is a format independent list of
-    # compiler definitions to add; <additionalIncludeDirectoryList>
-    # gives the plugin specific include directories,
-    # <additionalLibraryList> the libraries to include statically;
-    # <formatDataVariablePrefix> tells the prefix of the variables
-    # mapping the plugin format to format specific data; finally those
-    # targets are linked as dependents to all targets in
-    # <parentTargetList> and depend on support tools given by
-    # <supportToolsTargetNamePrefix>
+    # compiler definitions to add; <includeDirectoryList> gives the
+    # plugin specific include directories, <additionalLibraryList> the
+    # libraries to include statically; <formatDataVariablePrefix>
+    # tells the prefix of the variables mapping the plugin format to
+    # format specific data; finally those targets are linked as
+    # dependents to all targets in <parentTargetList> and depend on
+    # support tools given by <supportToolsTargetNamePrefix>
 
     FOREACH(pluginFormat ${pluginFormatList})
         GLOBP__setFormatFlagVariables(${pluginFormat})
@@ -757,7 +766,7 @@ MACRO(GLOBP_makeTarget_plugin
             GLOBP_FMT_AU__makePluginTarget(
                 ${targetName} ${pluginName}
                 "${sourceFileList}"
-                "${additionalIncludeDirectoryList}"
+                "${includeDirectoryList}"
                 "${libraryList}"
                 "${formatDataList}"
             )
@@ -765,7 +774,7 @@ MACRO(GLOBP_makeTarget_plugin
             GLOBP_FMT_LV2__makePluginTarget(
                 ${targetName} ${pluginName}
                 "${sourceFileList}"
-                "${additionalIncludeDirectoryList}"
+                "${includeDirectoryList}"
                 "${libraryList}"
                 "${formatDataList}"
                 ${supportToolsTargetNamePrefix}
@@ -774,7 +783,7 @@ MACRO(GLOBP_makeTarget_plugin
             GLOBP_FMT_VST3__makePluginTarget(
                 ${targetName} ${pluginName}
                 "${sourceFileList}"
-                "${additionalIncludeDirectoryList}"
+                "${includeDirectoryList}"
                 "${libraryList}"
                 "${formatDataList}"
                 ${supportToolsTargetNamePrefix}
@@ -837,20 +846,23 @@ FUNCTION(GLOBP_makeTarget_pluginSupportTools
         IF(isAUFormat)
             # add an empty target
             ADD_CUSTOM_TARGET(${targetName})
-        ELSEIF(isLV2Format)
-            GLOBP_FMT_LV2__makeSupportToolsTarget(${targetName}
-                                                  ${supportToolsDirectory}
-                                                  ${juceDirectory}
-                                                  ${commonLibraryTargetName})
-            TARGET_COMPILE_DEFINITIONS(${targetName} PUBLIC
-                                       "LOGGING_IS_ACTIVE")
-        ELSEIF(isVST3Format)
-            GLOBP_FMT_VST3__makeSupportToolsTarget(${targetName}
-                                                   ${supportToolsDirectory}
-                                                   ${juceDirectory}
-                                                   ${commonLibraryTargetName})
-            TARGET_COMPILE_DEFINITIONS(${targetName} PUBLIC
-                                       "LOGGING_IS_ACTIVE")
+        ELSE()
+            IF(isLV2Format)
+                GLOBP_FMT_LV2__makeSupportToolsTarget(${targetName}
+                                                      ${supportToolsDirectory}
+                                                      ${juceDirectory}
+                                                      ${commonLibraryTargetName})
+            ELSEIF(isVST3Format)
+                GLOBP_FMT_VST3__makeSupportToolsTarget(${targetName}
+                                                       ${supportToolsDirectory}
+                                                       ${juceDirectory}
+                                                       ${commonLibraryTargetName})
+            ENDIF()
+
+            IF(isValidFormat)
+                TARGET_COMPILE_DEFINITIONS(${targetName} PUBLIC
+                                           "LOGGING_IS_ACTIVE")
+            ENDIF()
         ENDIF()
 
         UTIL_Target_setFolder(${targetName} ${targetNamePrefix})

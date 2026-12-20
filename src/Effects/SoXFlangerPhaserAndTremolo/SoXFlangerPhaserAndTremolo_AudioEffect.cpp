@@ -718,7 +718,7 @@ SoXFlangerPhaserAndTremolo_AudioEffect ()
     _effectDescriptor = _createEffectDescriptor(_dataPointRate);
 
     /* initialize parameters */
-    _updateEffectForKind(_EffectKind_unknown);
+    _updateEffectForKind(_EffectKind_tremolo);
     setDefaultValues();
 
     Logging_trace1("<<: %1", toString());
